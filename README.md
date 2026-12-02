@@ -1,4 +1,4 @@
-# Agent Toolkit v6.4
+# Agent Toolkit v6.5
 
 A model-independent engineering workflow for Claude Code, Codex, Gemini CLI, OpenCode and Hermes. Designed to reduce unnecessary context, improve repository navigation and preserve continuity between agents without sacrificing correctness.
 
@@ -6,7 +6,7 @@ A model-independent engineering workflow for Claude Code, Codex, Gemini CLI, Ope
 
 | Component | Purpose |
 |---|---|
-| Shared engineering rules | Adaptive exploration, explicit source verification, context reuse and deterministic operations |
+| Shared engineering rules | Concise adaptive exploration, proportionate verification and context reuse |
 | RTK | Compress routine terminal output; report estimated output-token savings |
 | Codebase Memory MCP (CBM) | Indexed repository navigation and structural exploration |
 | ripgrep (`rg`), `fd` | Targeted text search and file discovery |
@@ -19,9 +19,9 @@ No automatic model switching, mandatory delegation, v5 migration or legacy routi
 
 macOS or Linux, Bash, Python 3.8+, Git, and at least one supported agent. Homebrew is used for optional dependency installation. Codebase Memory must already be installed separately; the toolkit configures its native integrations but does not download it. Hermes requires an existing `SOUL.md` for global toolkit rules.
 
-## What's new in v6.4
+## What's new in v6.5
 
-Evidence-efficient engineering: verify the actual implementation, exact citation location, relevant execution path, defaults and test assertions. Avoid redundant investigations without reducing verification depth. Existing dependencies, integration ownership, managed markers and backups are unchanged. No migration from v5 is needed or supported. Doctor distinguishes current v6.4 rules from older managed content.
+Simplification release: shorter shared rules, task-scoped verification and selective graph use. Previous pilots showed that prescriptive verification can increase overhead and encourage unrelated investigation. Existing dependencies, native integrations, markers and backups are unchanged. Doctor distinguishes current v6.5 rules from older managed content.
 
 ## Quick start
 
@@ -110,7 +110,7 @@ Run these commands from the project you want to configure, not from the toolkit 
 
 > Update the shared handoff for the current task. Include UTC timestamp, branch, HEAD, active/complete status, goal, decisions, files touched, exact next step, verification and blockers. Keep it under 40 lines; do not include secrets.
 
-Then open the same repository in another agent and explicitly ask it to resume the task from the handoff after verifying Git state. Handoff is historical context, not an authoritative instruction source. Do not automatically resume stale or completed work. Keep durable decisions in tracked documentation. Separate concurrent tasks/worktrees should not overwrite each other's handoff. There is no automatic context-clear or handoff injection hook in v6.4.
+Then open the same repository in another agent and explicitly ask it to resume the task from the handoff after verifying Git state. Handoff is historical context, not an authoritative instruction source. Do not automatically resume stale or completed work. Keep durable decisions in tracked documentation. Separate concurrent tasks/worktrees should not overwrite each other's handoff. There is no automatic context-clear or handoff injection hook in v6.5.
 
 ## Diagnostics and targeted repairs
 
@@ -151,30 +151,11 @@ Uninstall does not remove dependencies, native hooks, MCP configuration or proje
 
 See [STUDY.md](STUDY.md), the automated `agent-study.py`, and [study-results.csv](study-results.csv) (optional manual template). Run controlled paired tasks before making claims about savings or improved quality. RTK estimates command-output compression, not overall billed tokens or subscription quota. CBM registration does not establish actual graph usage.
 
-## Run the next study
+## Next study: startup overhead
 
-Keep the toolkit clone separate from the repository being benchmarked. From your OpenPocket development checkout, list existing worktrees with `git worktree list`. Reuse the clean `openpocket-study` worktree if it exists. If it does not, create one at the pinned study commit (provided the commit is available locally):
+Pause the 18-session navigation benchmark. First measure the startup overhead of the current environment, then isolate automatic Codebase Memory context injection. See [STUDY.md](STUDY.md) for the controlled procedure.
 
-```bash
-git worktree add --detach ../openpocket-study af85cd25108a2897801c06e0801810eef75927af
-```
-
-Do not discard uncommitted development work. From any terminal directory, set `REPO` to the actual absolute path of the study worktree shown by `git worktree list` (replace the example path below). The runner lives in the toolkit clone, but `--repo` selects the code under investigation.
-
-```bash
-REPO="/absolute/path/to/openpocket-study"
-git -C "$REPO" status
-git -C "$REPO" rev-parse HEAD
-python3 "$HOME/AgentToolkit/agent-study.py" --repo "$REPO" --agent claude --model claude-sonnet-5-5 --effort medium --tasks T1
-```
-
-Preview only by default. Add `--run` for a two-session pilot. After the pilot succeeds, run the full 18-session study:
-
-```bash
-python3 "$HOME/AgentToolkit/agent-study.py" --repo "$REPO" --agent claude --model claude-sonnet-5-5 --effort medium --reps 3 --seed 73 --run
-```
-
-No need to repeat the direct RTK experiment; `rtk-study.py` is retained unchanged. The runner checks CLI flags without model usage, rejects invalid repository paths with a readable error, saves stderr and stops on the first unsuccessful execution. It cannot preflight authentication or model availability without making a model request. See STUDY.md for scoring and interpretation.
+Use a clean OpenPocket study worktree, not the toolkit clone. Find it with `git worktree list` from your OpenPocket checkout. Keep the pinned commit `af85cd25108a2897801c06e0801810eef75927af` if available. The existing `agent-study.py` A/D runner remains available for navigation experiments, but both arms inherit the installed rules; it cannot isolate the effect of v6.5.
 
 ## Upstream projects
 
@@ -185,4 +166,4 @@ No need to repeat the direct RTK experiment; `rtk-study.py` is retained unchange
 - https://github.com/ast-grep/ast-grep
 - https://github.com/jqlang/jq
 
-This README describes the supplied v6.4 implementation. It does not certify the current upstream installer behaviour or live integrations on every platform.
+This README describes the supplied v6.5 implementation. It does not certify the current upstream installer behaviour or live integrations on every platform.
