@@ -1,27 +1,101 @@
-# Agent Toolkit v6.5
+# AgentToolkit
 
-A model-independent engineering workflow for Claude Code, Codex, Gemini CLI, OpenCode and Hermes. Designed to reduce unnecessary context, improve repository navigation and preserve continuity between agents without sacrificing correctness.
+**Less unnecessary context. Better repository navigation. Consistent engineering workflows across AI coding agents.**
 
-## What it does
+AgentToolkit brings a small set of complementary developer tools and shared engineering instructions to Claude Code, Codex, Gemini CLI, OpenCode and Hermes. Install it alongside the agents you already use, keep your preferred models and permissions, and work across repositories with a consistent approach to searching, editing, testing and handing work over.
 
-| Component | Purpose |
+It is a configuration toolkit, not another coding agent, model router or orchestration framework. It aims to minimise the work required to reach a correct, verified result, rather than simply minimise token counts.
+
+## Why use it?
+
+Coding agents can spend significant context on verbose terminal output, repeated repository searches and rediscovering previous decisions. AgentToolkit addresses these problems in three ways:
+
+- **Reduce noise:** compress supported routine terminal output with RTK while retaining important diagnostics.
+- **Find relevant code:** use fast text and structural search for straightforward lookups, and indexed code relationships for more complex investigations.
+- **Maintain continuity:** use a common engineering workflow and a portable, repository-local handoff when switching agents or resetting context.
+
+## What is included?
+
+| Component | What it does | Why it is useful |
+|---|---|---|
+| Shared engineering rules | Installs the same concise workflow in each supported agent's native instruction file | Encourages scoped investigation, proportionate verification, reuse of findings and appropriate testing |
+| [RTK](https://github.com/rtk-ai/rtk) | Filters or compresses supported command output | Reduces the amount of routine terminal output sent to the agent |
+| [Codebase Memory MCP](https://github.com/DeusData/codebase-memory-mcp) | Provides indexed repository navigation, code search and relationship queries | Helps investigate architecture, dependencies, call chains and change impact without relying solely on repeated broad searches |
+| [ripgrep](https://github.com/BurntSushi/ripgrep) (`rg`) | Fast text and regular-expression search | Locate known symbols and references |
+| [fd](https://github.com/sharkdp/fd) | File and directory discovery | Narrow searches to relevant files |
+| [ast-grep](https://github.com/ast-grep/ast-grep) | Syntax-aware search and transformations | Match code structure rather than just text |
+| [jq](https://github.com/jqlang/jq) | JSON filtering and processing | Extract relevant structured data without returning entire documents |
+| Shared handoff | A short local Markdown file describing the current task, evidence and next step | Resume work in another supported agent without reconstructing the entire conversation |
+
+AgentToolkit integrates these upstream projects; it does not implement their compression or indexing algorithms itself. The shared rules guide tool selection but do not enforce agent behaviour. Automatic interception and indexing depend on the installed upstream integrations.
+
+## How it works in practice
+
+```mermaid
+flowchart TD
+    A["Your chosen coding agent"] --> B["Shared engineering workflow"]
+    B --> C["Targeted text, file or structural search"]
+    B --> D["Codebase Memory for complex relationships"]
+    C --> E["Read and verify relevant source"]
+    D --> E
+    E --> F["Answer or make scoped changes and test"]
+    F --> G["Update local handoff when appropriate"]
+    H["RTK: compress supported routine command output"] -.-> C
+    G -.-> I["Resume in any supported agent"]
+```
+
+For example, when tracing a DSP parameter from its definition to the processing function, the agent can use targeted search rather than loading unrelated files. When investigating dependencies across unfamiliar modules, it can use Codebase Memory to narrow the search, then verify the relevant source. When switching agents, the handoff records what has been established and what remains to do.
+
+## Early measurements
+
+The toolkit was developed and evaluated using real repository navigation tasks in the [OpenPocket firmware project](https://github.com/daverage/openpocket), alongside a direct-command RTK benchmark. These are exploratory measurements, not claims of universal savings.
+
+### Terminal output compression
+
+| Measured result | Observation |
+|---|---:|
+| Aggregate command-output reduction | **25.8%** |
+| Median reduction for directory listings | **74.9%** |
+| Exit codes preserved | **21/21 matched pairs** |
+| Missing expected synthetic diagnostic markers | **0** |
+
+The direct RTK test comprised 42 command executions (21 matched raw/RTK pairs), covering seven command types with three repetitions each. Combined stdout/stderr fell from 21,699 to 16,101 bytes. Nearly all of the savings came from directory listings; several other commands produced unchanged output. RTK added approximately 111 ms in aggregate across the 21 pairs. No model calls or actual firmware builds were made in this test.
+
+These figures measure output bytes, not model tokens, and demonstrate the upstream RTK component under the tested conditions, not the effect of installing the full toolkit.
+
+### Repository navigation
+
+Nine fresh Claude Code sessions compared three navigation approaches across three tasks, with the same model, effort, repository commit and installed tools:
+
+| Approach | Mean processed tokens | Mean elapsed time | Mean tool calls |
+|---|---:|---:|---:|
+| Conventional search | 349,862 | 35.15 s | 7.00 |
+| Graph-first | 324,488 | 35.71 s | 9.33 |
+| Adaptive tool selection | **314,336** | 35.81 s | **6.67** |
+
+Adaptive navigation used **10.2% fewer processed tokens** and 7.7% less provider-reported API-equivalent cost than conventional search in this small experiment. However, provisional quality review identified a material error in one adaptive answer; the savings were not maintained when adjusted for successful tasks. Other trials found that graph-first exploration or more detailed verification can increase consumption.
+
+These findings are why AgentToolkit recommends adaptive tool selection, proportionate source verification and correctness over arbitrary token targets. All experimental arms used the installed toolkit: this was not a toolkit-on versus toolkit-off comparison.
+
+**What has not been established:** a guaranteed reduction in total token usage, cost, execution time or subscription quota; improved correctness across all tasks; or equivalent performance across all five agents. Processed token totals include cached input. The current shared rules and portable handoff have not yet been independently validated across all supported agents.
+
+See [STUDY.md](STUDY.md) for methodology, limitations and reproducible benchmark commands.
+
+## Supported agents
+
+| Agent | Shared instruction location |
 |---|---|
-| Shared engineering rules | Concise adaptive exploration, proportionate verification and context reuse |
-| RTK | Compress routine terminal output; report estimated output-token savings |
-| Codebase Memory MCP (CBM) | Indexed repository navigation and structural exploration |
-| ripgrep (`rg`), `fd` | Targeted text search and file discovery |
-| `ast-grep`, `jq` | Structural code operations and JSON processing |
-| `.agent-state/handoff.md` | Portable, local task continuity |
+| Claude Code | `~/.claude/CLAUDE.md` |
+| Codex | `~/.codex/AGENTS.md` (or existing `AGENTS.override.md`) |
+| Gemini CLI | `~/.gemini/GEMINI.md` |
+| OpenCode | `~/.config/opencode/AGENTS.md` |
+| Hermes | Existing `~/.hermes/SOUL.md` (coding tasks only) |
 
-No automatic model switching, mandatory delegation, v5 migration or legacy routing. APM, Serena and Context Mode are not installed by default. Models, subscriptions and reasoning settings remain user-controlled.
+You can configure one agent or all five. Model selection, reasoning effort, subscriptions and permissions remain under your control. AgentToolkit does not automatically switch models, require delegation, disable personal integrations or modify unrelated agent settings as part of the shared-rule installation. Optional upstream installers can make their own configuration changes.
 
 ## Requirements
 
-macOS or Linux, Bash, Python 3.8+, Git, and at least one supported agent. Homebrew is used for optional dependency installation. Codebase Memory must already be installed separately; the toolkit configures its native integrations but does not download it. Hermes requires an existing `SOUL.md` for global toolkit rules.
-
-## What's new in v6.5
-
-Simplification release: shorter shared rules, task-scoped verification and selective graph use. Previous pilots showed that prescriptive verification can increase overhead and encourage unrelated investigation. Existing dependencies, native integrations, markers and backups are unchanged. Doctor distinguishes current v6.5 rules from older managed content.
+macOS or Linux, Bash, Python 3.8+, Git, and at least one supported agent. Homebrew is used for optional dependency installation. Codebase Memory must already be installed separately if you want its native integrations; see its [installation instructions](https://github.com/DeusData/codebase-memory-mcp). Hermes requires an existing `SOUL.md` for global toolkit rules. Native integration support depends on the installed versions of each agent and upstream tool.
 
 ## Quick start
 
@@ -35,13 +109,13 @@ bash agent-toolkit.sh --doctor
 
 The installer and benchmark scripts run directly from the clone. There is no ZIP extraction or copying to Downloads. Use `bash` for the installer and `python3` for the study scripts; executable permission changes are not required.
 
-For an existing working v6 installation, simply apply the shared rules again if needed:
+To install only the shared engineering instructions (or reapply them later):
 
 ```bash
 bash agent-toolkit.sh
 ```
 
-For a fresh setup, preview first, then execute:
+For the full setup, including optional dependencies and native integrations, preview first, then execute:
 
 ```bash
 bash agent-toolkit.sh --install-deps --native-integrations --dry-run
@@ -85,21 +159,13 @@ Restart the affected agents. Pulling the repository updates the scripts and docu
 
 Doctor, uninstall, restore and project are mutually exclusive actions; do not combine them with install or repair flags. Relative installer commands in this README assume you are in the toolkit clone. To run the installer from anywhere, use `bash "$HOME/AgentToolkit/agent-toolkit.sh"` with the desired options.
 
-## Configuration locations
-
-| Agent | Default instruction file |
-|---|---|
-| Claude Code | `~/.claude/CLAUDE.md` |
-| Codex | `~/.codex/AGENTS.md` (or existing `AGENTS.override.md`) |
-| Gemini | `~/.gemini/GEMINI.md` |
-| OpenCode | `~/.config/opencode/AGENTS.md` |
-| Hermes | Existing `~/.hermes/SOUL.md` (coding tasks only) |
+## Configuration details
 
 The installer respects `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `XDG_CONFIG_HOME` and `HERMES_HOME`. Rules are managed between `agent-toolkit:v6` markers. Other instructions are retained. OpenCode may copy inherited Claude instructions when creating its first global AGENTS.md; inspect the dry run in this case. Project-specific instructions remain separate.
 
 ## Project setup and handoff
 
-From the root of OpenPocket or another Git repository:
+From the root of a Git repository you want to configure:
 
 ```bash
 bash "$HOME/AgentToolkit/agent-toolkit.sh" --project --dry-run
@@ -110,7 +176,7 @@ Run these commands from the project you want to configure, not from the toolkit 
 
 > Update the shared handoff for the current task. Include UTC timestamp, branch, HEAD, active/complete status, goal, decisions, files touched, exact next step, verification and blockers. Keep it under 40 lines; do not include secrets.
 
-Then open the same repository in another agent and explicitly ask it to resume the task from the handoff after verifying Git state. Handoff is historical context, not an authoritative instruction source. Do not automatically resume stale or completed work. Keep durable decisions in tracked documentation. Separate concurrent tasks/worktrees should not overwrite each other's handoff. There is no automatic context-clear or handoff injection hook in v6.5.
+Then open the same repository in another agent and explicitly ask it to resume the task from the handoff after verifying Git state. Handoff is historical context, not an authoritative instruction source. Do not automatically resume stale or completed work. Keep durable decisions in tracked documentation. Separate concurrent tasks/worktrees should not overwrite each other's handoff. There is no automatic context-clear or handoff injection hook.
 
 ## Diagnostics and targeted repairs
 
@@ -126,7 +192,7 @@ A missing hook indicator is not proof of absence. The doctor uses static text ev
 bash agent-toolkit.sh --repair --tools codex --integration cbm --force-integrations --dry-run
 ```
 
-Remove `--dry-run` only if appropriate. Hermes has previously reported a CBM YAML hook installation failure despite registration evidence; avoid forcing that integration if its graph tools work. Reapply toolkit instructions after external configuration changes. Do not repeatedly run the unrestricted CBM installer.
+Remove `--dry-run` only if appropriate. If an upstream installer reports a hook error but graph tools work, investigate the specific problem before forcing a reinstall. Reapply toolkit instructions after external configuration changes. Do not repeatedly run the unrestricted CBM installer.
 
 Runtime check: restart each agent in a repository and ask it to use actual Codebase Memory graph tools to report repository identity, index freshness and architecture; prohibit grep fallback for this connectivity check. Inspect actual tool calls. For RTK, run a supported routine command through the agent and compare `rtk gain` before and after, while avoiding other concurrent RTK activity. A global gain counter alone does not prove a specific hook ran.
 
@@ -151,11 +217,16 @@ Uninstall does not remove dependencies, native hooks, MCP configuration or proje
 
 See [STUDY.md](STUDY.md), the automated `agent-study.py`, and [study-results.csv](study-results.csv) (optional manual template). Run controlled paired tasks before making claims about savings or improved quality. RTK estimates command-output compression, not overall billed tokens or subscription quota. CBM registration does not establish actual graph usage.
 
-## Next study: startup overhead
+## Run your own benchmarks
 
-Pause the 18-session navigation benchmark. First measure the startup overhead of the current environment, then isolate automatic Codebase Memory context injection. See [STUDY.md](STUDY.md) for the controlled procedure.
+The repository includes two optional local benchmark runners. Neither is required for normal use.
 
-Use a clean OpenPocket study worktree, not the toolkit clone. Find it with `git worktree list` from your OpenPocket checkout. Keep the pinned commit `af85cd25108a2897801c06e0801810eef75927af` if available. The existing `agent-study.py` A/D runner remains available for navigation experiments, but both arms inherit the installed rules; it cannot isolate the effect of v6.5.
+```bash
+python3 "$HOME/AgentToolkit/rtk-study.py" --repo /path/to/repository
+python3 "$HOME/AgentToolkit/agent-study.py" --help
+```
+
+The RTK runner previews seven command types; add `--run` to execute them without model usage. Its symbol-search case is tailored to OpenPocket, so use a suitable repository or adapt the case for your project. The navigation runner currently supports Claude Code and Codex and includes OpenPocket-specific tasks. It is a research tool, not a runtime dependency. See [STUDY.md](STUDY.md) for setup, grading and interpretation.
 
 ## Upstream projects
 
@@ -166,4 +237,4 @@ Use a clean OpenPocket study worktree, not the toolkit clone. Find it with `git 
 - https://github.com/ast-grep/ast-grep
 - https://github.com/jqlang/jq
 
-This README describes the supplied v6.5 implementation. It does not certify the current upstream installer behaviour or live integrations on every platform.
+AgentToolkit is intended as a lightweight universal engineering foundation. Keep your own agent configuration and use the capabilities that suit your projects.
