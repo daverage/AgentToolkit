@@ -1,4 +1,38 @@
-# Agent Toolkit: phase 3 evidence-efficient navigation study
+# Agent Toolkit: v6.5 study plan
+
+## Priority: startup overhead and automatic context
+
+Pause the larger A/D experiment. The v6.4 pilot showed higher resource use for D with provisional quality improvement. Simplify the global rules and measure overhead before further navigation experiments.
+
+### 1. Startup probe (Claude Code)
+
+Use the existing clean OpenPocket study worktree, same exact model, medium effort, agent version and commit. Run three fresh non-interactive sessions per condition; avoid concurrent agents. From any directory, replace the example path with the actual worktree location:
+
+```bash
+REPO="/absolute/path/to/openpocket-study"
+git -C "$REPO" status
+git -C "$REPO" rev-parse HEAD
+mkdir -p "$HOME/agent-study-results"
+OUT=$(mktemp -d "$HOME/agent-study-results/startup-XXXXXX")
+for n in 1 2 3; do
+  (cd "$REPO" && /usr/bin/time -p claude -p 'Reply with OK only. Do not use tools.' --model claude-sonnet-5-5 --effort medium --output-format json --no-session-persistence) > "$OUT/$n.json" 2> "$OUT/$n.stderr.txt" || break
+done
+printf 'Results: %s\n' "$OUT"
+```
+
+Run this before applying v6.5 if v6.4 is still installed, then repeat after applying v6.5 and restarting agents. Label the directories with the installed version. A sequential before/after comparison is exploratory, not a randomised isolated test; cache warmth can change. Do not use the old one-off OK result as a controlled baseline. Check each result for OK, errors and unexpected tool activity. Record input, cache creation, cache reads, output, API-equivalent cost and elapsed time separately. Sum the four Claude token categories for processed tokens. Do not interpret cached tokens as equivalent to fresh billed input or subscription usage.
+
+### 2. Isolate automatic CBM context
+
+Use disposable agent profiles or a separate OS account with equivalent authentication, project instructions, permissions and model settings. Preserve the live configuration. Compare automatic CBM context hooks enabled versus disabled, retaining the same CBM MCP registration and RTK configuration in both conditions. Inspect the effective hook configuration and actual events to verify the contrast; do not assume removing a global hook disables project-level hooks. If the installed versions do not allow reliable isolation, stop and document the limitation rather than changing live configuration. Repeat the startup probe in alternating condition order, three runs each. Then compare a small architecture task with the same conditions. Record index readiness and index preparation separately. This is a manual protocol, not an automated hook toggle. The existing A/D runner does not perform this isolation.
+
+### 3. Decide before expanding
+
+Retain RTK and deterministic CLI tools. Retain CBM provisionally for complex relationships; reconsider automatic injection if it adds overhead without improving verified task quality. Use a complex change-impact task with an independently prepared answer key before deciding whether CBM earns its place. Only then repeat the selected workflow on Codex.
+
+---
+
+## Previous A/D navigation protocol (retained for reference)
 
 ## Question
 Does adaptive exploration with explicit source verification preserve correctness while reducing the resources needed to reach a correct result?
@@ -6,7 +40,7 @@ Does adaptive exploration with explicit source verification preserve correctness
 Previous pilots found graph-first sometimes improves quality but adds exploration overhead. Adaptive navigation reduced aggregate processed tokens but a test-discovery answer incorrectly attributed C assertions to a JavaScript file. Provisional ratings are not independent blind grades. RTK direct-command tests previously showed output-byte savings with preserved exit codes and synthetic markers; they did not establish savings in total provider usage.
 
 ## Design
-A: conventional targeted navigation, no deliberate graph calls. D: adaptive navigation with explicit evidence requirements. Both arms use the same installed v6.4 rules, tools and hooks. This tests the incremental effect of task-level navigation policy in an already optimised environment, not the effect of installing v6.4 versus v6.3 or a toolkit-off baseline. The shared evidence rules can benefit A too. Keep the model, effort, permissions, agent version, commit, index readiness and project rules fixed. Do not run other agents concurrently. Use fresh sessions and a clean disposable worktree. Keep automatic context unchanged and record it as a potential confound. Never discard active work. Pin the earlier study commit `af85cd25108a2897801c06e0801810eef75927af` if still available. Do not switch the active development worktree.
+A: conventional targeted navigation, no deliberate graph calls. D: adaptive navigation with explicit evidence requirements. Both arms use the same installed rules, tools and hooks. This tests the incremental effect of task-level navigation policy in an already optimised environment, not the effect of upgrading toolkit versions or a toolkit-off baseline. The shared evidence rules can benefit A too. Keep the model, effort, permissions, agent version, commit, index readiness and project rules fixed. Do not run other agents concurrently. Use fresh sessions and a clean disposable worktree. Keep automatic context unchanged and record it as a potential confound. Never discard active work. Pin the earlier study commit `af85cd25108a2897801c06e0801810eef75927af` if still available. Do not switch the active development worktree.
 
 ## Tasks and critical failures
 | Task | Investigation | Critical failure examples |
