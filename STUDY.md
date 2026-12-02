@@ -18,16 +18,21 @@ A: conventional targeted navigation, no deliberate graph calls. D: adaptive navi
 The runner preserves the exact task wording from v2. No source edits, builds, test execution, delegation or handoff writes are requested. Claude plan mode is not a security sandbox; use disposable worktrees and normal permissions. Git checks do not monitor ignored files or outside-repository writes. Codebase Memory index preparation is outside this timed study.
 
 ## Run
+
+Clone AgentToolkit as described in [README.md](README.md). The examples assume the clone is at `~/AgentToolkit`; adjust `RUNNER` if you cloned elsewhere. Use `git worktree list` from your OpenPocket checkout to identify the clean, pinned study worktree. The toolkit clone is not the study target. Replace the example `REPO` path with the actual absolute path before running. These commands work from any terminal directory.
+
 ```bash
-REPO="$(find "$HOME" -type d -name openpocket-study -prune 2>/dev/null | head -n 1)"
-RUNNER="$HOME/Downloads/agent-toolkit-v6.4/agent-study-v3.py"
+REPO="/absolute/path/to/openpocket-study"
+RUNNER="$HOME/AgentToolkit/agent-study.py"
+git -C "$REPO" status
+git -C "$REPO" rev-parse HEAD
 python3 "$RUNNER" --repo "$REPO" --agent claude --model claude-sonnet-5-5 --effort medium --tasks T1 --run
 ```
 After a successful two-session pilot, run:
 ```bash
 python3 "$RUNNER" --repo "$REPO" --agent claude --model claude-sonnet-5-5 --effort medium --reps 3 --seed 73 --run
 ```
-Omit `--run` to preview. The main study runs 18 sessions; the pilot is separate. Set `REPO` explicitly if discovery returns the wrong path. Check `git -C "$REPO" status` and `git -C "$REPO" rev-parse HEAD`. `--agent codex` requires a suitable exact model identifier; compare within a provider/model only. CLI flag preflight is offline; startup/model/auth failures can still occur. Unsuccessful execution stops the schedule, prints diagnostics and retains partial results; unrun sessions are not failed attempts. Do not retry without investigating the error. Outputs default to `~/agent-study-results/`.
+Omit `--run` to preview. The main study runs 18 sessions; the pilot is separate. Check that `REPO` points to the clean study worktree and that HEAD matches the intended pinned commit. If using a new terminal session, set `REPO` and `RUNNER` again. `--agent codex` requires a suitable exact model identifier; compare within a provider/model only. CLI flag preflight is offline; startup/model/auth failures can still occur. Unsuccessful execution stops the schedule, prints diagnostics and retains partial results; unrun sessions are not failed attempts. Do not retry without investigating the error. Outputs default to `~/agent-study-results/`.
 
 ## Independent blind review
 Use an independent reviewer with access to the complete pinned source, not just answer excerpts. Prepare expected evidence and critical failures before grading. Export anonymously named answers:
@@ -49,6 +54,6 @@ Primary gate: no critical regressions and equal or better pass rate. Secondary: 
 If D passes, test a separately designed complex change-impact task with independently verified expected dependencies to assess CBM's value. Then repeat on Codex. Do not add tools until a need is demonstrated. A separate isolated configuration experiment is needed to attribute total toolkit benefits or automatic context-hook overhead.
 
 ## Independent RTK test and handoff
-`python3 ~/Downloads/agent-toolkit-v6.4/rtk-study.py --run` from the repo repeats the existing direct-command test without model usage; no need to rerun unless configuration changes. It measures output bytes, exit parity and synthetic diagnostic markers, not firmware compiler filtering or provider token savings. Preserve full build diagnostics. Handoff remains a separate untested hypothesis: compare identical receiving-agent tasks with and without a valid handoff; include its creation cost and verify the next correct action.
+`python3 "$HOME/AgentToolkit/rtk-study.py" --repo "$REPO" --run` repeats the existing direct-command test without model usage; no need to rerun unless configuration changes. It measures output bytes, exit parity and synthetic diagnostic markers, not firmware compiler filtering or provider token savings. Preserve full build diagnostics. Handoff remains a separate untested hypothesis: compare identical receiving-agent tasks with and without a valid handoff; include its creation cost and verify the next correct action.
 
 Keep logs private; they may contain source, paths or credentials. Review before zipping or sharing.
