@@ -1,8 +1,65 @@
-# Agent Toolkit: v6.5 study plan
+# AgentToolkit: evaluation and reproducibility
 
-## Priority: startup overhead and automatic context
+These development experiments informed the public release. They are not prerequisites for installation, and no further benchmarking is required for ordinary use. The evaluation is exploratory and predominantly Claude Code-specific; the toolkit itself is intended for five supported agents.
 
-Pause the larger A/D experiment. The v6.4 pilot showed higher resource use for D with provisional quality improvement. Simplify the global rules and measure overhead before further navigation experiments.
+## Observed results
+
+Measurements below are from development runs on 2 December 2026. The repository was OpenPocket at commit `af85cd25108a2897801c06e0801810eef75927af`. Aggregate measurements are reproduced from local result CSVs and startup JSON logs. Raw session transcripts are not published because they can contain private configuration, paths or repository material.
+
+### Direct RTK test
+
+RTK 1.3.0, seven command types, three repetitions, 21 paired comparisons (42 executions). Order was randomised within pairs using seed 42. Combined stdout/stderr totals were 21,699 bytes without RTK and 16,101 bytes with RTK (25.798% lower). All 21 exit codes matched. All expected synthetic markers were present in the baseline and retained in the filtered output. Aggregate added elapsed time was 0.110501 seconds across 21 comparisons.
+
+| Command case | Median byte reduction | Exit parity |
+|---|---:|---:|
+| Git status | 0.3% | 3/3 |
+| Git history | 0.0% | 3/3 |
+| Directory listing | 74.9% | 3/3 |
+| Source symbol search | 0.0% | 3/3 |
+| No match | n/a (empty baseline output) | 3/3 |
+| Synthetic diagnostic search | 0.0% | 3/3 |
+| Invalid option | 0.0% | 3/3 |
+
+This measures the upstream component using direct commands, not automatic hook behaviour, model usage or actual build diagnostics. The largest reduction came from directory listings.
+
+### Navigation workflow comparison
+
+Nine sessions on Claude Code using `claude-sonnet-5-5`, medium effort, the same installed toolkit configuration, three read-only tasks and one repetition per condition/task. Seed 73 determined the order. A = conventional targeted search, B = graph-first, C = adaptive.
+
+| Task | A processed tokens | B processed tokens | C processed tokens |
+|---|---:|---:|---:|
+| T1: Signal-chain trace | 281,437 | 366,332 | 350,987 |
+| T2: Parameter trace | 475,259 | 402,503 | 352,271 |
+| T3: Test discovery | 292,890 | 204,630 | 239,751 |
+| Mean | 349,862 | 324,488 | 314,336 |
+| Mean elapsed seconds | 35.15 | 35.71 | 35.81 |
+| Mean API-equivalent USD | 0.24635 | 0.24394 | 0.22743 |
+| Mean observed tool calls | 7.00 | 9.33 | 6.67 |
+
+All nine sessions completed. Subsequent non-blind review against captured source excerpts provisionally passed 3/3 conventional, 3/3 graph-first and 2/3 adaptive answers. Adaptive's test-discovery answer contained a material source-attribution error. These are provisional assessments, not independent grades against the full repository. Including the provisional failures, adaptive cost per successful task was higher (approximately USD 0.341 versus USD 0.246 conventional). Explicit graph queries were absent in the adaptive runs, but automatic hooks were not isolated.
+
+A separate two-session verification-focused pilot on the same task consumed 534,402 processed tokens versus 436,921 for conventional search, with provisional improvement in answer accuracy. The additional verification also led to some out-of-scope exploration. These trade-offs motivated a shorter, task-scoped engineering workflow rather than a mandatory verification checklist. There is no controlled toolkit-off comparison.
+
+### Startup instruction simplification
+
+Three fresh trivial-response sessions before and after a reduction in managed instruction length from 451 to 254 words, with the same requested model and effort.
+
+| Metric | Before | After |
+|---|---:|---:|
+| Individual processed token totals | 35,967 / 35,927 / 35,927 | 35,478 / 35,478 / 35,478 |
+| Mean processed tokens (rounded) | 35,940 | 35,478 |
+| Mean wall-clock seconds | 4.58 | 4.42 |
+| Successful responses | 3/3 | 3/3 |
+
+This sequential comparison observed a 1.29% reduction in processed tokens; cache state differed. It cannot isolate the instruction change from all other sources of variability and does not test substantive engineering quality.
+
+Overall, the evidence supports output compression and informs workflow choices, but does not establish universal token, time, cost or quality improvements. Handoff effectiveness and equivalent performance across all agents remain unmeasured.
+
+---
+
+## Optional historical protocol: startup overhead and automatic context
+
+The following protocol is retained for reproducibility. Personal Claude configuration optimisation is outside the scope of the universal toolkit.
 
 ### 1. Startup probe (Claude Code)
 
@@ -20,7 +77,7 @@ done
 printf 'Results: %s\n' "$OUT"
 ```
 
-Run this before applying v6.5 if v6.4 is still installed, then repeat after applying v6.5 and restarting agents. Label the directories with the installed version. A sequential before/after comparison is exploratory, not a randomised isolated test; cache warmth can change. Do not use the old one-off OK result as a controlled baseline. Check each result for OK, errors and unexpected tool activity. Record input, cache creation, cache reads, output, API-equivalent cost and elapsed time separately. Sum the four Claude token categories for processed tokens. Do not interpret cached tokens as equivalent to fresh billed input or subscription usage.
+To reproduce a before/after instruction comparison, use equivalent disposable configurations, changing only the managed instruction block between conditions. Label the directories with the installed version. A sequential before/after comparison is exploratory, not a randomised isolated test; cache warmth can change. Do not use the old one-off OK result as a controlled baseline. Check each result for OK, errors and unexpected tool activity. Record input, cache creation, cache reads, output, API-equivalent cost and elapsed time separately. Sum the four Claude token categories for processed tokens. Do not interpret cached tokens as equivalent to fresh billed input or subscription usage.
 
 ### 2. Isolate automatic CBM context
 
@@ -62,7 +119,7 @@ git -C "$REPO" status
 git -C "$REPO" rev-parse HEAD
 python3 "$RUNNER" --repo "$REPO" --agent claude --model claude-sonnet-5-5 --effort medium --tasks T1 --run
 ```
-After a successful two-session pilot, run:
+For an optional larger experiment after a successful two-session pilot, run:
 ```bash
 python3 "$RUNNER" --repo "$REPO" --agent claude --model claude-sonnet-5-5 --effort medium --reps 3 --seed 73 --run
 ```
