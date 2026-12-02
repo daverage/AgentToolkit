@@ -17,7 +17,7 @@ No automatic model switching, mandatory delegation, v5 migration or legacy routi
 
 ## Requirements
 
-macOS or Linux, Bash, Python 3.8+, Git for project setup, and at least one supported agent. Homebrew is used for optional dependency installation. Codebase Memory must already be installed separately; the toolkit configures its native integrations but does not download it. Hermes requires an existing `SOUL.md` for global toolkit rules.
+macOS or Linux, Bash, Python 3.8+, Git, and at least one supported agent. Homebrew is used for optional dependency installation. Codebase Memory must already be installed separately; the toolkit configures its native integrations but does not download it. Hermes requires an existing `SOUL.md` for global toolkit rules.
 
 ## What's new in v6.4
 
@@ -25,29 +25,43 @@ Evidence-efficient engineering: verify the actual implementation, exact citation
 
 ## Quick start
 
-Place `agent-toolkit.sh` alongside this README or in Downloads. Commands below assume the extracted package in Downloads.
+Clone the repository once. The examples use `~/AgentToolkit` as the checkout location; substitute your actual checkout path if you choose a different location.
 
 ```bash
-cd ~/Downloads/agent-toolkit
-chmod +x agent-toolkit.sh
-./agent-toolkit.sh --doctor
+git clone https://github.com/daverage/AgentToolkit.git "$HOME/AgentToolkit"
+cd "$HOME/AgentToolkit"
+bash agent-toolkit.sh --doctor
 ```
+
+The installer and benchmark scripts run directly from the clone. There is no ZIP extraction or copying to Downloads. Use `bash` for the installer and `python3` for the study scripts; executable permission changes are not required.
 
 For an existing working v6 installation, simply apply the shared rules again if needed:
 
 ```bash
-./agent-toolkit.sh
+bash agent-toolkit.sh
 ```
 
 For a fresh setup, preview first, then execute:
 
 ```bash
-./agent-toolkit.sh --install-deps --native-integrations --dry-run
-./agent-toolkit.sh --install-deps --native-integrations
-./agent-toolkit.sh --doctor
+bash agent-toolkit.sh --install-deps --native-integrations --dry-run
+bash agent-toolkit.sh --install-deps --native-integrations
+bash agent-toolkit.sh --doctor
 ```
 
 Restart affected agent sessions. Do not rerun native installers routinely: configuration evidence causes existing registrations to be skipped, but native installers may still modify other configuration. Failures are reported separately and do not prevent shared rules being applied.
+
+## Updating an existing clone
+
+```bash
+cd "$HOME/AgentToolkit"
+git pull --ff-only
+bash agent-toolkit.sh --dry-run
+bash agent-toolkit.sh
+bash agent-toolkit.sh --doctor
+```
+
+Restart the affected agents. Pulling the repository updates the scripts and documentation, but does not itself apply the shared engineering rules. The installer updates the existing managed blocks in place; do not uninstall the previous version first. Do not clone over an existing checkout. If the pull refuses because of local changes or diverging history, inspect `git status` and resolve the issue without discarding your work.
 
 ## Commands
 
@@ -69,7 +83,7 @@ Restart affected agent sessions. Do not rerun native installers routinely: confi
 | `--restore [timestamp]` | Restore latest or specified toolkit transaction, subject to hash checks |
 | `--help` | Display supported options |
 
-Doctor, uninstall, restore and project are mutually exclusive actions; do not combine them with install or repair flags.
+Doctor, uninstall, restore and project are mutually exclusive actions; do not combine them with install or repair flags. Relative installer commands in this README assume you are in the toolkit clone. To run the installer from anywhere, use `bash "$HOME/AgentToolkit/agent-toolkit.sh"` with the desired options.
 
 ## Configuration locations
 
@@ -88,11 +102,11 @@ The installer respects `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `XDG_CONFIG_HOME` and 
 From the root of OpenPocket or another Git repository:
 
 ```bash
-~/Downloads/agent-toolkit/agent-toolkit.sh --project --dry-run
-~/Downloads/agent-toolkit/agent-toolkit.sh --project
+bash "$HOME/AgentToolkit/agent-toolkit.sh" --project --dry-run
+bash "$HOME/AgentToolkit/agent-toolkit.sh" --project
 ```
 
-This modifies the local Git exclude file, not tracked `.gitignore`. It does not create a handoff document automatically. Ask the agent to write `.agent-state/handoff.md` at a significant milestone or before switching agents:
+Run these commands from the project you want to configure, not from the toolkit clone. This modifies the local Git exclude file, not tracked `.gitignore`. It does not create a handoff document automatically. Ask the agent to write `.agent-state/handoff.md` at a significant milestone or before switching agents:
 
 > Update the shared handoff for the current task. Include UTC timestamp, branch, HEAD, active/complete status, goal, decisions, files touched, exact next step, verification and blockers. Keep it under 40 lines; do not include secrets.
 
@@ -101,15 +115,15 @@ Then open the same repository in another agent and explicitly ask it to resume t
 ## Diagnostics and targeted repairs
 
 ```bash
-./agent-toolkit.sh --doctor
-./agent-toolkit.sh --repair --tools gemini --integration rtk --dry-run
-./agent-toolkit.sh --repair --tools gemini --integration rtk
+bash agent-toolkit.sh --doctor
+bash agent-toolkit.sh --repair --tools gemini --integration rtk --dry-run
+bash agent-toolkit.sh --repair --tools gemini --integration rtk
 ```
 
 A missing hook indicator is not proof of absence. The doctor uses static text evidence, not a live MCP connection test. If a native integration is already registered, a normal repair may skip it even if an optional hook is missing. Only force a repair after establishing a real problem:
 
 ```bash
-./agent-toolkit.sh --repair --tools codex --integration cbm --force-integrations --dry-run
+bash agent-toolkit.sh --repair --tools codex --integration cbm --force-integrations --dry-run
 ```
 
 Remove `--dry-run` only if appropriate. Hermes has previously reported a CBM YAML hook installation failure despite registration evidence; avoid forcing that integration if its graph tools work. Reapply toolkit instructions after external configuration changes. Do not repeatedly run the unrestricted CBM installer.
@@ -125,10 +139,10 @@ Use CBM for architecture and cross-file relationships, native search for simple 
 Toolkit-managed changes are backed up under `${XDG_STATE_HOME:-$HOME/.local/state}/agent-toolkit/backups/`. Transactions use file-content SHA-256 checks and a toolkit lock. Restore refuses if current content differs from the recorded installed content. Backups are local and may contain private instructions; do not publish them.
 
 ```bash
-./agent-toolkit.sh --uninstall --dry-run
-./agent-toolkit.sh --uninstall
-./agent-toolkit.sh --restore --dry-run
-./agent-toolkit.sh --restore
+bash agent-toolkit.sh --uninstall --dry-run
+bash agent-toolkit.sh --uninstall
+bash agent-toolkit.sh --restore --dry-run
+bash agent-toolkit.sh --restore
 ```
 
 Uninstall does not remove dependencies, native hooks, MCP configuration or project handoff notes/exclusions. Restore reverses one toolkit transaction, not the entire installation history; restoring itself creates another transaction. Homebrew and upstream RTK/CBM changes are outside toolkit rollback. The lock only coordinates this toolkit, not external applications. Avoid editing configuration concurrently. The script refuses symlinked target files. Inspect backups and diffs before restoring.
@@ -139,14 +153,28 @@ See [STUDY.md](STUDY.md), the automated `agent-study.py`, and [study-results.csv
 
 ## Run the next study
 
-From any terminal directory, use the explicit study worktree path (not your active development checkout). The following discovers a worktree under your home directory; if multiple matches exist, set `REPO` to the intended absolute path manually.
+Keep the toolkit clone separate from the repository being benchmarked. From your OpenPocket development checkout, list existing worktrees with `git worktree list`. Reuse the clean `openpocket-study` worktree if it exists. If it does not, create one at the pinned study commit (provided the commit is available locally):
 
 ```bash
-REPO="$(find "$HOME" -type d -name openpocket-study -prune 2>/dev/null | head -n 1)"
-python3 ~/Downloads/agent-toolkit/agent-study.py --repo "$REPO" --agent claude --model claude-sonnet-5-5 --effort medium --reps 3
+git worktree add --detach ../openpocket-study af85cd25108a2897801c06e0801810eef75927af
 ```
 
-Preview only by default. Add `--run` for 18 fresh sessions (three tasks, two arms, three repetitions). Start with `--tasks T1 --run` for two sessions if desired. No need to repeat the direct RTK experiment; `rtk-study.py` is retained unchanged. The runner checks CLI flags without model usage, rejects invalid repository paths with a readable error, saves stderr and stops on the first unsuccessful execution. It cannot preflight authentication or model availability without making a model request. See STUDY.md for scoring and interpretation.
+Do not discard uncommitted development work. From any terminal directory, set `REPO` to the actual absolute path of the study worktree shown by `git worktree list` (replace the example path below). The runner lives in the toolkit clone, but `--repo` selects the code under investigation.
+
+```bash
+REPO="/absolute/path/to/openpocket-study"
+git -C "$REPO" status
+git -C "$REPO" rev-parse HEAD
+python3 "$HOME/AgentToolkit/agent-study.py" --repo "$REPO" --agent claude --model claude-sonnet-5-5 --effort medium --tasks T1
+```
+
+Preview only by default. Add `--run` for a two-session pilot. After the pilot succeeds, run the full 18-session study:
+
+```bash
+python3 "$HOME/AgentToolkit/agent-study.py" --repo "$REPO" --agent claude --model claude-sonnet-5-5 --effort medium --reps 3 --seed 73 --run
+```
+
+No need to repeat the direct RTK experiment; `rtk-study.py` is retained unchanged. The runner checks CLI flags without model usage, rejects invalid repository paths with a readable error, saves stderr and stops on the first unsuccessful execution. It cannot preflight authentication or model availability without making a model request. See STUDY.md for scoring and interpretation.
 
 ## Upstream projects
 
