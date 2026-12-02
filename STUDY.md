@@ -1,0 +1,54 @@
+# Agent Toolkit: phase 3 evidence-efficient navigation study
+
+## Question
+Does adaptive exploration with explicit source verification preserve correctness while reducing the resources needed to reach a correct result?
+
+Previous pilots found graph-first sometimes improves quality but adds exploration overhead. Adaptive navigation reduced aggregate processed tokens but a test-discovery answer incorrectly attributed C assertions to a JavaScript file. Provisional ratings are not independent blind grades. RTK direct-command tests previously showed output-byte savings with preserved exit codes and synthetic markers; they did not establish savings in total provider usage.
+
+## Design
+A: conventional targeted navigation, no deliberate graph calls. D: adaptive navigation with explicit evidence requirements. Both arms use the same installed v6.4 rules, tools and hooks. This tests the incremental effect of task-level navigation policy in an already optimised environment, not the effect of installing v6.4 versus v6.3 or a toolkit-off baseline. The shared evidence rules can benefit A too. Keep the model, effort, permissions, agent version, commit, index readiness and project rules fixed. Do not run other agents concurrently. Use fresh sessions and a clean disposable worktree. Keep automatic context unchanged and record it as a potential confound. Never discard active work. Pin the earlier study commit `af85cd25108a2897801c06e0801810eef75927af` if still available. Do not switch the active development worktree.
+
+## Tasks and critical failures
+| Task | Investigation | Critical failure examples |
+|---|---|---|
+| T1 | HQ polyphonic octave path from parameters to output | Wrong signal path, invented algorithm or incorrect core processing claim |
+| T2 | Octave-down wet level, defaults, scaling, DSP destination | Confusing factory preset with type default, wrong scale or runtime mapping |
+| T3 | Host tests and benchmarks for HQ octave | Misattributed test file/assertion, invented command or unsupported material coverage claim |
+
+The runner preserves the exact task wording from v2. No source edits, builds, test execution, delegation or handoff writes are requested. Claude plan mode is not a security sandbox; use disposable worktrees and normal permissions. Git checks do not monitor ignored files or outside-repository writes. Codebase Memory index preparation is outside this timed study.
+
+## Run
+```bash
+REPO="$(find "$HOME" -type d -name openpocket-study -prune 2>/dev/null | head -n 1)"
+RUNNER="$HOME/Downloads/agent-toolkit-v6.4/agent-study-v3.py"
+python3 "$RUNNER" --repo "$REPO" --agent claude --model claude-sonnet-5-5 --effort medium --tasks T1 --run
+```
+After a successful two-session pilot, run:
+```bash
+python3 "$RUNNER" --repo "$REPO" --agent claude --model claude-sonnet-5-5 --effort medium --reps 3 --seed 73 --run
+```
+Omit `--run` to preview. The main study runs 18 sessions; the pilot is separate. Set `REPO` explicitly if discovery returns the wrong path. Check `git -C "$REPO" status` and `git -C "$REPO" rev-parse HEAD`. `--agent codex` requires a suitable exact model identifier; compare within a provider/model only. CLI flag preflight is offline; startup/model/auth failures can still occur. Unsuccessful execution stops the schedule, prints diagnostics and retains partial results; unrun sessions are not failed attempts. Do not retry without investigating the error. Outputs default to `~/agent-study-results/`.
+
+## Independent blind review
+Use an independent reviewer with access to the complete pinned source, not just answer excerpts. Prepare expected evidence and critical failures before grading. Export anonymously named answers:
+```bash
+python3 "$RUNNER" --blind ~/agent-study-results/RUN_DIRECTORY
+```
+Give only `blind-review/` plus the pinned source to the reviewer; keep `blind-key.json`, original prompts and usage data private. Answers may themselves reveal the strategy, so blinding is imperfect. Score one point each for technical accuracy, exact verifiable references, completeness, scope adherence, and sufficient verification/uncertainty. Pass requires at least 4/5 and no critical failure. Fill `blind-review/grades.csv` with scores 0–5, critical_failure 0/1, and notes. Pass is computed by the importer. Then:
+```bash
+python3 "$RUNNER" --import-grades ~/agent-study-results/RUN_DIRECTORY
+python3 "$RUNNER" --report ~/agent-study-results/RUN_DIRECTORY
+```
+The importer requires all exported completed answers graded. Failed executions can be marked pass=0 and graded separately in results.csv if their evidence warrants it; missing grades stay blank. For manual grading use quality_0_5, critical_failure and pass (all three required for a pass). Review raw logs for A graph-call violations, D adherence, source verification and semantic redundancy; exact duplicate signatures are an imperfect proxy. Do not include violating pairs in a claimed compliant estimate even if the report cannot automatically detect them.
+
+## Interpretation and acceptance
+Report every attempted run, completion and pass rates, critical failures, comparable processed tokens, cache categories, output/thinking where exposed, elapsed time, provider list-price equivalent cost, and observed graph/tool calls. Thinking is a subset of output where reported. Missing metrics stay blank. Codex cached input is a subset of input, Claude cache categories are separate. RTK snapshots are rounded global estimates and may include unrelated activity; zero explicit RTK mentions does not mean interception is inactive.
+
+Primary gate: no critical regressions and equal or better pass rate. Secondary: median paired reduction in processed tokens or time of at least 15% is a proposed target, not a proven effect. Require no substantial regression in the other metric. Report cost per successful task including failed attempts, when all attempts are graded and costs available. Report quality-conditional pairs separately to avoid hiding failed work. Three repetitions are exploratory, not a significance claim. Cache warm-up, schedule and model variability remain limitations. Do not combine the earlier pilots as if they were controls for changed instructions.
+
+If D passes, test a separately designed complex change-impact task with independently verified expected dependencies to assess CBM's value. Then repeat on Codex. Do not add tools until a need is demonstrated. A separate isolated configuration experiment is needed to attribute total toolkit benefits or automatic context-hook overhead.
+
+## Independent RTK test and handoff
+`python3 ~/Downloads/agent-toolkit-v6.4/rtk-study.py --run` from the repo repeats the existing direct-command test without model usage; no need to rerun unless configuration changes. It measures output bytes, exit parity and synthetic diagnostic markers, not firmware compiler filtering or provider token savings. Preserve full build diagnostics. Handoff remains a separate untested hypothesis: compare identical receiving-agent tasks with and without a valid handoff; include its creation cost and verify the next correct action.
+
+Keep logs private; they may contain source, paths or credentials. Review before zipping or sharing.
